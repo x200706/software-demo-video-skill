@@ -2,7 +2,7 @@
 
 適用 **Claude Code、OpenAI Codex CLI** 等能在本機執行指令的 AI 代理（Agent Skills 格式：`SKILL.md` ＋ `scripts/`）。
 
-讓 Claude Code 自動操作你的網頁並錄影，配上台灣中文女聲旁白、燒上字幕，輸出 1080p mp4。
+讓 AI 代理自動操作你的網頁並錄影，配上台灣中文女聲旁白、燒上字幕，輸出 1080p mp4。
 錄影時會有游標移動、點擊漣漪、平滑捲動、圖表框選縮放、逐字打字等效果，最後還能把影片內嵌進 PowerPoint。
 
 整條管線都在本機執行：**Edge（DevTools 錄影）→ Windows 內建語音（雅婷）→ ffmpeg 合成並加上字幕**。旁白不會傳到外部的 TTS 服務。
