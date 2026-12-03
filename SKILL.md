@@ -1,6 +1,6 @@
 ---
 name: web-demo-video
-description: 一條龍製作網頁系統演示影片：用 Edge＋DevTools 自動操作網頁並錄影（含假游標、點擊漣漪、平滑捲動、框選縮放、逐字打字），Windows 內建台灣女聲 TTS 配音，燒錄中文字幕，輸出 1080p mp4，並可替換 PPT 影片縮圖與連結。使用者說要「錄系統操作影片」「演示影片」「配音上字幕」「demo 影片」時使用。
+description: 一條龍製作網頁系統演示影片：用 Edge＋DevTools 自動操作網頁並錄影（含假游標、點擊漣漪、平滑捲動、框選縮放、逐字打字），Windows 內建台灣女聲 TTS 配音，燒錄中文字幕，輸出 1080p mp4，並可替換 PPT 影片縮圖與連結；也能把配音換成使用者自己錄的人聲（對齊、補錄替換、去呼吸聲、音量均勻）。使用者說要「錄系統操作影片」「演示影片」「配音上字幕」「demo 影片」「換成我的錄音」「人工配音」時使用。
 ---
 
 # 網頁操作演示影片（錄影＋TTS 配音＋字幕）
@@ -57,6 +57,20 @@ description: 一條龍製作網頁系統演示影片：用 Edge＋DevTools 自�
 - **內嵌影片（建議）**：`t.shapes.add_movie(mp4, left, top, w, h, poster_frame_image=poster.png, mime_type='video/mp4')`。用 PIL 把半透明暗化和播放鈕直接畫進 poster，不要在影片上面再疊形狀，否則放映時會擋住點擊。完成後用 PowerPoint COM 檢查：`Shape.Type==16`、`MediaFormat.IsEmbedded`、`MediaFormat.Length`。
 - 改用外部連結時，python-pptx 對縮圖、遮罩、播放鈕加連結：`shape.click_action.hyperlink.address = '系統演示影片.mp4'`。用和 pptx 同資料夾的相對路徑，上傳 YouTube 之後再換成網址。
 - **文字不要加超連結**：PowerPoint 會強制把連結文字變成主題的藍色加底線，破壞無彩色版面。
+
+## 換成人工配音（`scripts/voice_process.py`）
+使用者想用自己的聲音時，先給 TTS 版影片，請他**看著字幕跟著唸**（Windows 錄音機即可），錄好後：
+```powershell
+python $S/voice_process.py --video demo.mp4 --voice "錄製 (23).m4a" --out demo_voice.mp4
+```
+- **對齊**：找錄音裡第一個字（位準連續 0.2 秒高於 -35 dBFS，再往前退到軟起音），放到 `--align-to` 秒（預設讀同資料夾 `rec.json` 第一句旁白的開始時間，沒有就用 0.8）。開頭的留白、按錄音鍵的雜音會一起切掉。
+- **某句唸錯、補錄一段**：`--replace "22.84-31.40=錄製 (27).m4a"`。那段（影片時間，用 `rec.json` 或字幕時間找）先清成靜音，補錄檔去頭尾留白後放在原句開口處。補錄比原句長時會被截掉並提示，要把區間放寬到下一句開始前。可重複。
+- **處理鏈**：`highpass=90Hz` → `afftdn` 頻譜降噪 → `dynaudnorm`（逐段拉平音量）→ `acompressor` 3:1 → `loudnorm` 到 `--lufs`（預設 -14，網路影片的常見響度，真峰值 -1 dBFS）。
+- **去呼吸聲、麥克風碰撞**：以 300–7500 Hz 人聲頻帶做 gate（-42 dB，忽略短於 50 ms 的突波，前留 120 ms、後留 200 ms，15 ms 淡入淡出）。另外，和其他語音隔開 ≥300 ms、不到 2 秒、幾乎沒有基頻（自相關 75–400 Hz，有聲比例 < 0.3）的片段當成呼吸或碰撞清掉。印出的清單要對照影片聽一下；漏網的用 `--mute "116.7-118.2"` 手動補。
+- **句子中間的換氣保留不動**（硬切會讓句子斷掉）；印出的「phrase loudness spread」是各句響度最大最小差，處理後約 3–4 dB 算均勻。
+- `--pptx deck.pptx` 會順便把簡報內嵌的同一支影片換掉（先備份成 `.bak`）。換完用 PowerPoint COM 檢查 `MediaFormat.Length`。
+- 中間檔放在 `--workdir`（預設 `voice_work/`）：`spliced.wav`（對齊＋補錄）、`leveled.wav`、`final.wav`，可以拿來單獨試聽。
+- 錄音建議（給使用者）：麥克風離嘴一個拳頭、偏一點避開氣流；句間停半秒；唸錯就停一下重唸整句，之後再用 `--replace` 換。
 
 ## 踩過的坑（一定要遵守）
 - **CDP 收影格的執行緒要先 ack、資料先放記憶體**，錄完再寫檔。邊收邊寫檔會讓 screencast 變慢，CDP 回應延遲好幾秒，影片會拖長快一倍（`demo_kit.CDP` 已經這樣處理）。

@@ -4,6 +4,7 @@
 
 讓 AI 代理自動操作你的網頁並錄影，配上台灣中文女聲旁白、燒上字幕，輸出 1080p mp4。
 錄影時會有游標移動、點擊漣漪、平滑捲動、圖表框選縮放、逐字打字等效果，最後還能把影片內嵌進 PowerPoint。
+也可以把 TTS 換成你自己錄的聲音：自動對齊、替換補錄的句子、去掉呼吸聲和麥克風碰撞聲、讓音量均勻。
 
 整條管線都在本機執行：**Edge（DevTools 錄影）→ Windows 內建語音（雅婷）→ ffmpeg 合成並加上字幕**。旁白不會傳到外部的 TTS 服務。
 
@@ -55,6 +56,7 @@ macOS／Linux 的資料夾位置相同（`~/.claude/skills/`、`~/.codex/skills/
 | `scripts/tts.ps1` | 呼叫 Windows OneCore 語音合成一句話 |
 | `scripts/gen_tts.py` | 依 `lines.py` 合成全部旁白，記錄每句長度 |
 | `scripts/make_video.py` | 影格、配音、ASS 字幕合成 mp4 |
+| `scripts/voice_process.py` | 換成人工配音：對齊第一個字、`--replace` 補錄、降噪、去呼吸聲、音量均勻，並可替換 PPT 內嵌影片 |
 | `examples/` | 實際範例：[Rain Autoresearch](https://github.com/x200706/rain-autoresearch-ui)（Gradio）的訓練評估與線上預測演示 |
 
 ## 自己手動跑
@@ -74,6 +76,18 @@ LINES = [
     ('pred2', '例如二〇二六年八月九日早上六點。', '例如 2026 年 8 月 9 日 06:00。'),
 ]
 ```
+
+## 換成自己的聲音
+
+看著 TTS 版的字幕唸一遍（Windows 錄音機即可），然後：
+
+```powershell
+python <skill>\scripts\voice_process.py --video demo.mp4 --voice "錄製 (23).m4a" --out demo_voice.mp4
+# 有一句唸錯、另外補錄：把那段（影片秒數）換掉
+python <skill>\scripts\voice_process.py --video demo.mp4 --voice "錄製 (23).m4a" --replace "22.84-31.40=錄製 (27).m4a" --out demo_voice.mp4
+```
+
+處理：高通 90 Hz → 頻譜降噪 → 動態音量拉平＋壓縮 → 響度標準化 -14 LUFS；句子之間用人聲頻帶 gate 和基頻偵測去掉呼吸、碰撞聲（句中換氣保留）。漏掉的雜音用 `--mute "開始-結束"` 補。
 
 ## 授權
 
